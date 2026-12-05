@@ -15,6 +15,7 @@
     <h1>Flashcards d'arabe</h1>
     <nav class="tabs">
       <button class="tab active" data-vue="cartes">Cartes</button>
+      <button class="tab" data-vue="verbes">Verbes</button>
       <button class="tab" data-vue="liste">Liste</button>
       <button class="tab" data-vue="apropos">À propos</button>
     </nav>
@@ -22,8 +23,24 @@
 
   <section class="resume options" aria-label="Options">
     <label>Cours<select id="filtre-cours"></select></label>
-    <label>Catégorie<select id="filtre-cat"></select></label>
-    <label>Sens
+    <label class="seul-mots">Catégorie<select id="filtre-cat"></select></label>
+    <label class="seul-verbes">Temps
+      <select id="v-temps">
+        <option value="">Présent et passé</option>
+        <option value="present">Présent</option>
+        <option value="passe">Passé</option>
+      </select>
+    </label>
+    <label class="seul-verbes">Personnes
+      <select id="v-pers">
+        <option value="">Toutes (13)</option>
+        <option value="sg">Singulier (5)</option>
+        <option value="du">Duel (3)</option>
+        <option value="pl">Pluriel (5)</option>
+      </select>
+    </label>
+    <label class="seul-verbes">Verbe<select id="v-verbe"></select></label>
+    <label class="seul-mots">Sens
       <select id="sens">
         <option value="ar">Arabe → Français</option>
         <option value="fr">Français → Arabe</option>
@@ -142,6 +159,7 @@
   <div id="toast" class="toast" hidden></div>
 
   <script src="data/mots.js"></script>
+  <script src="data/conjugaisons.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

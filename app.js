@@ -23,8 +23,32 @@ MOTS.forEach((m) => {
 // Tri naturel : "Cours 2" avant "Cours 10"
 const triCours = (a, b) => a.localeCompare(b, "fr", { numeric: true });
 
+// ---------- Conjugaison (onglet Verbes) ----------
+// Même ordre que les tableaux de data/conjugaisons.js
+const PERSONNES = [
+  ["أَنَا", "je"], ["أَنْتَ", "tu (masc.)"], ["أَنْتِ", "tu (fém.)"], ["هُوَ", "il"], ["هِيَ", "elle"],
+  ["أَنْتُمَا", "vous deux"], ["هُمَا", "eux deux"], ["هُمَا", "elles deux"],
+  ["نَحْنُ", "nous"], ["أَنْتُمْ", "vous (masc.)"], ["أَنْتُنَّ", "vous (fém.)"], ["هُمْ", "ils"], ["هُنَّ", "elles"],
+];
+const GROUPES_PERS = { sg: [0, 1, 2, 3, 4], du: [5, 6, 7], pl: [8, 9, 10, 11, 12] };
+// La même personne au singulier, au duel et au pluriel (tableau du verso)
+const LIGNES_PERS = [[0, null, 8], [1, 5, 9], [2, 5, 10], [3, 6, 11], [4, 7, 12]];
+const TEMPS = { present: "Présent", passe: "Passé" };
+const VERBES = typeof CONJ === "undefined" ? [] : MOTS.filter((m) => m.cat === "Verbes" && CONJ[m.ar]);
+const CARTES_VERBES = VERBES.flatMap((v) => Object.keys(TEMPS).flatMap((t) => PERSONNES.map(([, pFr], k) => ({
+  conj: true, verbe: v, temps: t, pers: k,
+  id: `conj|${sansHarakat(v.ar)}|${t}|${k}`,
+  ar: CONJ[v.ar][t][k],
+  fr: `${pFr} · ${TEMPS[t].toLowerCase()} · ${v.fr}`,
+  cours: v.cours, cat: "Conjugaison", src: v.src,
+}))));
+
 // ---------- État ----------
 const etat = {
+  mode: "mots", // "mots" (onglet Cartes) ou "verbes" (onglet Verbes)
+  vTemps: stock.lire("vTemps", ""),
+  vPers: stock.lire("vPers", ""),
+  vVerbe: stock.lire("vVerbe", ""),
   harakat: stock.lire("harakat", true),
   sens: stock.lire("sens", "ar"),
   cat: stock.lire("cat", ""),
@@ -57,13 +81,37 @@ function remplirFiltres() {
   const cours = [...new Set(MOTS.flatMap((m) => m.cours))].sort(triCours);
   $("filtre-cat").innerHTML = `<option value="">Toutes (${MOTS.length})</option>` +
     cats.map((c) => `<option value="${c}">${c} (${MOTS.filter((m) => m.cat === c).length})</option>`).join("");
-  $("filtre-cours").innerHTML = `<option value="">Tous</option>` +
-    cours.map((c) => `<option value="${c}">${c} (${MOTS.filter((m) => m.cours.includes(c)).length})</option>`).join("");
   $("filtre-cat").value = cats.includes(etat.cat) ? etat.cat : "";
-  $("filtre-cours").value = cours.includes(etat.cours) ? etat.cours : "";
+  remplirCours();
   bascule("harakat", etat.harakat);
   $("sens").value = etat.sens;
   $("a-revoir").value = etat.aRevoir ? "1" : "";
+  $("v-verbe").innerHTML = `<option value="">Tous les verbes (${VERBES.length})</option>` +
+    VERBES.map((v) => `<option value="${echapper(v.ar)}">${v.ar} — ${v.fr}</option>`).join("");
+  $("v-verbe").value = VERBES.some((v) => v.ar === etat.vVerbe) ? etat.vVerbe : "";
+  $("v-temps").value = etat.vTemps;
+  $("v-pers").value = GROUPES_PERS[etat.vPers] ? etat.vPers : "";
+}
+
+// Liste des cours : nombre de mots (onglet Cartes) ou de verbes (onglet Verbes)
+function remplirCours() {
+  const source = etat.mode === "verbes" ? VERBES : MOTS;
+  const cours = [...new Set(MOTS.flatMap((m) => m.cours))].sort(triCours);
+  const unite = etat.mode === "verbes" ? " verbes" : "";
+  $("filtre-cours").innerHTML = `<option value="">Tous</option>` +
+    cours.map((c) => `<option value="${c}">${c} (${source.filter((m) => m.cours.includes(c)).length}${unite})</option>`).join("");
+  $("filtre-cours").value = cours.includes(etat.cours) ? etat.cours : "";
+}
+
+// Cartes de l'onglet en cours (mots ou conjugaisons)
+function cartesFiltrees() {
+  if (etat.mode !== "verbes") return motsFiltres();
+  return CARTES_VERBES.filter((c) =>
+    // Un verbe choisi dans le menu « Verbe » l'emporte sur le filtre de cours
+    (etat.vVerbe ? c.verbe.ar === etat.vVerbe : !etat.cours || c.cours.includes(etat.cours)) &&
+    (!etat.vTemps || c.temps === etat.vTemps) &&
+    (!etat.vPers || GROUPES_PERS[etat.vPers].includes(c.pers)) &&
+    (!etat.aRevoir || etat.connus[c.id] !== true));
 }
 
 function motsFiltres() {
@@ -74,7 +122,7 @@ function motsFiltres() {
 }
 
 function construirePaquet(melanger = false) {
-  etat.paquet = motsFiltres();
+  etat.paquet = cartesFiltrees();
   if (melanger) {
     for (let k = etat.paquet.length - 1; k > 0; k--) {
       const j = Math.floor(Math.random() * (k + 1));
@@ -99,6 +147,7 @@ function afficherCarte() {
     afficherFin();
     return;
   }
+  if (m.conj) return afficherConj(m);
 
   const arHtml = `<span lang="ar" dir="rtl">${afficheAr(m.ar)}</span>`;
   const recto = $("recto-mot"), verso = $("verso-mot");
@@ -116,6 +165,35 @@ function afficherCarte() {
     (m.verifier ? ` <span class="badge">lecture à vérifier</span>` : "");
   $("verso-corr").innerHTML = blocCorrection(m);
   $("verso-src").textContent = m.cours.join(" · ") + " — " + m.cat + " — " + m.src.map(nomCourt).join(" · ");
+}
+
+// Carte de conjugaison : recto = temps + personne + verbe, verso = forme conjuguée
+// + la même personne au singulier, au duel et au pluriel.
+// Les conjugaisons s'affichent toujours avec leur voyelle finale (كَتَبْتُ ≠ كَتَبْتِ).
+function afficherConj(c) {
+  const v = c.verbe;
+  const [pAr, pFr] = PERSONNES[c.pers];
+  const ar = (s) => `<span lang="ar" dir="rtl">${afficheAr(s, true)}</span>`;
+  $("recto-mot").className = "mot conj-recto";
+  $("recto-mot").innerHTML = `<span class="conj-temps ${c.temps}">${TEMPS[c.temps]}</span>` +
+    `<span class="conj-pron">${ar(pAr)}<small>${pFr}</small></span>` +
+    `<span class="conj-verbe">${ar(v.ar)}<small>${v.fr}</small></span>`;
+  $("verso-mot").className = "mot";
+  $("verso-mot").innerHTML = ar(c.ar);
+  $("verso-tr").textContent = c.fr;
+  const ligne = LIGNES_PERS.find((l) => l.includes(c.pers));
+  $("verso-formes").innerHTML = "<tbody>" + ["Singulier", "Duel", "Pluriel"].map((nom, j) => {
+    const k = ligne[j];
+    if (k === null) return "";
+    const f = CONJ[v.ar][c.temps][k];
+    return `<tr${k === c.pers ? ' class="actuelle"' : ""}><th>${nom}</th><td class="pron">${ar(PERSONNES[k][0])}</td>` +
+      `<td>${ar(f)}${boutonDire(f, true)}</td></tr>`;
+  }).join("") + "</tbody>";
+  // Forme citée telle quelle dans les notes du cours
+  const vu = (v.note || "").normalize("NFC").split(/[\s،,;:=()«»]+/).includes(c.ar.normalize("NFC"));
+  $("verso-note").innerHTML = vu ? '<span class="badge">vu en cours</span>' : "";
+  $("verso-corr").innerHTML = "";
+  $("verso-src").textContent = `${TEMPS[c.temps]} de ${sansHarakat(v.ar)} (${v.fr}) — racine ${v.racine} — ${v.cours.join(" · ")}`;
 }
 
 // Formes : tableau Masculin / Féminin × Singulier / Duel / Pluriel quand le mot a un féminin,
@@ -150,13 +228,14 @@ function majProgression() {
 function afficherFin() {
   const n = etat.paquet.length;
   const sus = etat.paquet.filter((x) => etat.connus[x.id] === true).length;
-  const revoir = motsFiltres().filter((x) => etat.connus[x.id] === false);
-  $("fin-titre").textContent = n ? "Paquet terminé" : etat.aRevoir ? "Bravo, plus rien à revoir" : "Aucun mot dans cette sélection";
+  const revoir = cartesFiltrees().filter((x) => etat.connus[x.id] === false);
+  const unite = etat.mode === "verbes" ? "carte" : "mot";
+  $("fin-titre").textContent = n ? "Paquet terminé" : etat.aRevoir ? "Bravo, plus rien à revoir" : `Aucun${etat.mode === "verbes" ? "e carte" : " mot"} dans cette sélection`;
   $("fin-sus").textContent = n ? `${sus} sus` : "";
   $("fin-revoir").textContent = revoir.length ? `${revoir.length} à revoir` : "";
   $("fin-revoir-btn").hidden = !revoir.length;
-  $("fin-revoir-btn").textContent = `Revoir les ${revoir.length} mot${revoir.length > 1 ? "s" : ""} à revoir`;
-  $("fin-recommencer").hidden = !motsFiltres().length;
+  $("fin-revoir-btn").textContent = `Revoir les ${revoir.length} ${unite}${revoir.length > 1 ? "s" : ""} à revoir`;
+  $("fin-recommencer").hidden = !cartesFiltrees().length;
   $("fin").hidden = false;
   $("vue-cartes").classList.add("termine");
   majProgression();
@@ -187,7 +266,7 @@ function marquer(su) {
 const vibrer = (motif) => { try { navigator.vibrate?.(motif); } catch {} };
 
 $("fin-revoir-btn").addEventListener("click", () => {
-  etat.paquet = motsFiltres().filter((x) => etat.connus[x.id] === false);
+  etat.paquet = cartesFiltrees().filter((x) => etat.connus[x.id] === false);
   etat.i = 0;
   afficherCarte();
 });
@@ -221,10 +300,11 @@ function chercherVoix() {
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = chercherVoix;
 
 let audioEnCours = null;
-function parler(texte, bouton = $("ecouter")) {
+// complet = true : lire la voyelle finale (conjugaisons : كَتَبْتُ / كَتَبْتِ)
+function parler(texte, bouton = $("ecouter"), complet = false) {
   // Retirer les annotations françaises « (m.) » et les séparateurs, puis passer à la forme pausale
   texte = texte.replace(/\([^)]*\)/g, "").replace(/[A-Za-zÀ-ÿ.?؟]/g, "").replace(/\//g, "،").trim();
-  if (!terminaisons()) texte = formePausale(texte);
+  if (!terminaisons() && !complet) texte = formePausale(texte);
   const fin = () => bouton.classList.remove("joue");
   bouton.classList.add("joue");
   if (audioEnCours) audioEnCours.pause();
@@ -249,8 +329,8 @@ function parler(texte, bouton = $("ecouter")) {
 }
 
 const echapper = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-function boutonDire(texte) {
-  return `<button class="mini" data-dire="${echapper(texte)}" aria-label="Écouter">🔊</button>`;
+function boutonDire(texte, complet = false) {
+  return `<button class="mini" data-dire="${echapper(texte)}"${complet ? ' data-complet="1"' : ""} aria-label="Écouter">🔊</button>`;
 }
 function blocCorrection(m) {
   if (!m.ecrit) return "";
@@ -436,7 +516,7 @@ $("plein").addEventListener("click", (e) => { e.stopPropagation(); basculerPlein
 document.addEventListener("fullscreenchange", () => {
   if (!document.fullscreenElement) document.body.classList.remove("plein-ecran");
 });
-$("ecouter").addEventListener("click", (e) => { e.stopPropagation(); const m = etat.paquet[etat.i]; if (m) parler(m.ar); });
+$("ecouter").addEventListener("click", (e) => { e.stopPropagation(); const m = etat.paquet[etat.i]; if (m) parler(m.ar, $("ecouter"), !!m.conj); });
 $("prec").addEventListener("click", () => aller(-1));
 $("suiv").addEventListener("click", () => aller(1));
 $("su").addEventListener("click", () => marquer(true));
@@ -453,8 +533,11 @@ $("reset").addEventListener("click", () => {
   }
   delete b.dataset.confirmer;
   b.textContent = "Réinitialiser";
-  etat.connus = {}; stock.ecrire("connus", {}); construirePaquet();
-  toast("Progression effacée.");
+  // N'efface que la progression de l'onglet en cours (mots ou conjugaisons)
+  const verbes = etat.mode === "verbes";
+  for (const k of Object.keys(etat.connus)) if (k.startsWith("conj|") === verbes) delete etat.connus[k];
+  stock.ecrire("connus", etat.connus); construirePaquet();
+  toast(verbes ? "Progression des conjugaisons effacée." : "Progression du vocabulaire effacée.");
 });
 
 bascule("terminaisons", stock.lire("terminaisons", false));
@@ -462,7 +545,7 @@ $("terminaisons").addEventListener("click", () => {
   const actif = $("terminaisons").getAttribute("aria-pressed") !== "true";
   bascule("terminaisons", actif); stock.ecrire("terminaisons", actif);
   afficherCarte(); afficherListe();
-  const m = etat.paquet[etat.i]; if (m) parler(m.ar);
+  const m = etat.paquet[etat.i]; if (m) parler(m.ar, $("ecouter"), !!m.conj);
 });
 $("voix").addEventListener("change", (e) => { stock.ecrire("voix", e.target.value); parler(etat.paquet[etat.i]?.ar || "مَرْحَبًا"); });
 $("harakat").addEventListener("click", () => {
@@ -473,20 +556,33 @@ $("filtre-cat").addEventListener("change", (e) => { etat.cat = e.target.value; s
 $("filtre-cours").addEventListener("change", (e) => { etat.cours = e.target.value; stock.ecrire("cours", etat.cours); construirePaquet(); });
 $("a-revoir").addEventListener("change", (e) => { etat.aRevoir = !!e.target.value; stock.ecrire("aRevoir", etat.aRevoir); construirePaquet(); });
 $("recherche").addEventListener("input", afficherListe);
+$("v-temps").addEventListener("change", (e) => { etat.vTemps = e.target.value; stock.ecrire("vTemps", etat.vTemps); construirePaquet(); });
+$("v-pers").addEventListener("change", (e) => { etat.vPers = e.target.value; stock.ecrire("vPers", etat.vPers); construirePaquet(); });
+$("v-verbe").addEventListener("change", (e) => { etat.vVerbe = e.target.value; stock.ecrire("vVerbe", etat.vVerbe); construirePaquet(); });
 // Boutons 🔊 des formes (carte et liste) : ne pas retourner la carte
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-dire]");
   if (!b) return;
   e.stopPropagation();
-  parler(b.dataset.dire, b);
+  parler(b.dataset.dire, b, !!b.dataset.complet);
 }, true);
 
+// L'onglet Verbes réutilise la vue des cartes avec les cartes de conjugaison
 document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
+  const vue = t.dataset.vue;
+  const cartes = vue === "cartes" || vue === "verbes";
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
-  $("vue-cartes").hidden = t.dataset.vue !== "cartes";
-  $("vue-liste").hidden = t.dataset.vue !== "liste";
-  $("vue-apropos").hidden = t.dataset.vue !== "apropos";
-  document.querySelector(".resume").hidden = t.dataset.vue === "apropos";
+  $("vue-cartes").hidden = !cartes;
+  $("vue-liste").hidden = vue !== "liste";
+  $("vue-apropos").hidden = vue !== "apropos";
+  document.querySelector(".resume").hidden = vue === "apropos";
+  document.body.classList.toggle("mode-verbes", vue === "verbes");
+  const mode = vue === "verbes" ? "verbes" : "mots";
+  if (mode !== etat.mode) {
+    etat.mode = mode;
+    remplirCours();
+    if (cartes) construirePaquet();
+  }
 }));
 
 document.addEventListener("keydown", (e) => {

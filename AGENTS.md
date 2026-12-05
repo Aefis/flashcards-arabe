@@ -6,6 +6,7 @@ Site statique (ouvrir `index.html` dans le navigateur, aucun serveur ni compilat
 
 - `data/mots.js` : la base de mots (`MOTS`) + la table des fichiers déjà traités (`FICHIERS_TRAITES`, fichier → cours).
 - `app.js`, `style.css`, `index.html` : le site (ne pas modifier lors d'une extraction).
+- `data/conjugaisons.js` : conjugaisons des verbes, générées par `outils/conjuguer.js` (ne pas modifier à la main).
 - `photo du cours/` : photos et documents du cours, ajoutés par l'utilisateur après chaque cours.
   **Dossier privé, exclu du dépôt Git** (`.gitignore`) : ne jamais le committer.
 - `outils/verifier.js` : contrôle de `data/mots.js`.
@@ -40,6 +41,9 @@ Quand l'utilisateur demande de lancer l'extraction :
    - Les catégories sont **thématiques** (liste dans `ordreCat` de `outils/regrouper.js` ; en réutiliser une), jamais par leçon ou par exercice :
      le cours est déjà indiqué par la source. Mots-outils (oui, où, et…) → `Petits mots et questions` ; phrases → `Phrases`.
    - Après les ajouts, `node outils/regrouper.js` retrie le fichier par catégorie.
+   - S'il y a de nouveaux verbes, `node outils/conjuguer.js` régénère `data/conjugaisons.js` (onglet Verbes :
+     passé et présent, 13 personnes). Si le script refuse un verbe (racine avec و ي ء أ, ou verbe sourd),
+     l'ajouter dans `IRREG` (radicaux ou tableau complet) ou dans `REGULIERS` de `outils/conjuguer.js`, puis vérifier les formes affichées.
 5. Ajouter les nouveaux fichiers à `FICHIERS_TRAITES` (même ceux sans mots utiles), avec leur cours :
    `"<nom du fichier>": "Cours N"`. Pour trouver N, dans l'ordre : le sous-dossier
    (`photo du cours/Cours 3/…`), la mention manuscrite sur le document (« Cours 3 »),

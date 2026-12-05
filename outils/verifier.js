@@ -27,6 +27,18 @@ MOTS.forEach((m, i) => {
   parCours[cours] = (parCours[cours] || 0) + 1;
 });
 
+// Conjugaisons (onglet Verbes) : chaque verbe doit avoir ses 13 formes au passé et au présent
+const fConj = path.join(__dirname, "..", "data", "conjugaisons.js");
+const { CONJ } = new Function(fs.readFileSync(fConj, "utf8") + "; return { CONJ };")();
+for (const v of MOTS.filter((m) => m.cat === "Verbes")) {
+  const c = CONJ[v.ar];
+  if (!c) erreurs.push(`${v.ar} : conjugaison absente (lancer node outils/conjuguer.js)`);
+  else for (const t of ["passe", "present"]) if (!Array.isArray(c[t]) || c[t].length !== 13 || c[t].some((f) => !f))
+    erreurs.push(`${v.ar} : conjugaison « ${t} » incomplète`);
+}
+for (const ar of Object.keys(CONJ)) if (!MOTS.some((m) => m.cat === "Verbes" && m.ar === ar))
+  erreurs.push(`${ar} : conjugaison d'un verbe absent de MOTS (relancer node outils/conjuguer.js)`);
+
 console.log(`${MOTS.length} mots`, parCours);
 if (erreurs.length) {
   console.error(erreurs.join("\n"));
