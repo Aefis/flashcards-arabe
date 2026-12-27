@@ -23,7 +23,7 @@ MOTS.forEach((m) => {
 // Tri naturel : "Cours 2" avant "Cours 10"
 const triCours = (a, b) => a.localeCompare(b, "fr", { numeric: true });
 
-// ---------- Conjugaison (onglet Verbes) ----------
+// ---------- Conjugaison (onglet « Exerce-toi en conjugaison ») ----------
 // Même ordre que les tableaux de data/conjugaisons.js
 const PERSONNES = [
   ["أَنَا", "je"], ["أَنْتَ", "tu (masc.)"], ["أَنْتِ", "tu (fém.)"], ["هُوَ", "il"], ["هِيَ", "elle"],
@@ -45,7 +45,7 @@ const CARTES_VERBES = VERBES.flatMap((v) => Object.keys(TEMPS).flatMap((t) => PE
 
 // ---------- État ----------
 const etat = {
-  mode: "mots", // "mots" (onglet Cartes) ou "verbes" (onglet Verbes)
+  mode: "mots", // "mots" (onglet Cartes) ou "verbes" (onglet « Exerce-toi en conjugaison »)
   vTemps: stock.lire("vTemps", ""),
   vPers: stock.lire("vPers", ""),
   vVerbe: stock.lire("vVerbe", ""),
@@ -93,7 +93,7 @@ function remplirFiltres() {
   $("v-pers").value = GROUPES_PERS[etat.vPers] ? etat.vPers : "";
 }
 
-// Liste des cours : nombre de mots (onglet Cartes) ou de verbes (onglet Verbes)
+// Liste des cours : nombre de mots (onglet Cartes) ou de verbes (onglet « Exerce-toi en conjugaison »)
 function remplirCours() {
   const source = etat.mode === "verbes" ? VERBES : MOTS;
   const cours = [...new Set(MOTS.flatMap((m) => m.cours))].sort(triCours);

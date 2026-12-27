@@ -165,6 +165,9 @@ main { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
 @media (max-width: 700px) {
   header { padding: 12px 16px 8px; }
   h1 { font-size: 1.1rem; }
+  /* Onglets sur toute la largeur ; « Exerce-toi en conjugaison » peut passer sur deux lignes */
+  .tabs { width: 100%; }
+  .tab { flex: 1 1 auto; padding: 6px 8px; font-size: .85rem; line-height: 1.2; }
 
 
   main { padding: 0 16px 24px; }
