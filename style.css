@@ -71,9 +71,9 @@ h1 { font-size: 1.3rem; margin: 0; }
 
 main { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
 
-.carte-zone { position: relative; max-width: 620px; margin: 0 auto; }
+.carte-zone { position: relative; max-width: 38.75rem; margin: 0 auto; }
 .carte {
-  position: relative; height: 380px; cursor: pointer; perspective: 1200px; outline: none;
+  position: relative; height: 23.75rem; cursor: pointer; perspective: 1200px; outline: none;
 }
 .face {
   position: absolute; inset: 0; backface-visibility: hidden;

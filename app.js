@@ -547,6 +547,12 @@ $("terminaisons").addEventListener("click", () => {
   afficherCarte(); afficherListe();
   const m = etat.paquet[etat.i]; if (m) parler(m.ar, $("ecouter"), !!m.conj);
 });
+// Taille du texte : agit sur la taille de base (rem) de toute la page
+function appliquerTaille(v) { document.documentElement.style.fontSize = (Number(v) || 1) * 100 + "%"; }
+$("taille").value = String(stock.lire("taille", "1"));
+if (!$("taille").value) $("taille").value = "1";
+appliquerTaille($("taille").value);
+$("taille").addEventListener("change", (e) => { stock.ecrire("taille", e.target.value); appliquerTaille(e.target.value); });
 $("voix").addEventListener("change", (e) => { stock.ecrire("voix", e.target.value); parler(etat.paquet[etat.i]?.ar || "مَرْحَبًا"); });
 $("harakat").addEventListener("click", () => {
   etat.harakat = !etat.harakat; stock.ecrire("harakat", etat.harakat); bascule("harakat", etat.harakat); afficherCarte(); afficherListe();
