@@ -517,8 +517,6 @@ document.addEventListener("fullscreenchange", () => {
   if (!document.fullscreenElement) document.body.classList.remove("plein-ecran");
 });
 $("ecouter").addEventListener("click", (e) => { e.stopPropagation(); const m = etat.paquet[etat.i]; if (m) parler(m.ar, $("ecouter"), !!m.conj); });
-$("prec").addEventListener("click", () => aller(-1));
-$("suiv").addEventListener("click", () => aller(1));
 $("su").addEventListener("click", () => marquer(true));
 $("pas-su").addEventListener("click", () => marquer(false));
 $("melanger").addEventListener("click", () => construirePaquet(true));
@@ -548,7 +546,11 @@ $("terminaisons").addEventListener("click", () => {
   const m = etat.paquet[etat.i]; if (m) parler(m.ar, $("ecouter"), !!m.conj);
 });
 // Taille du texte : agit sur la taille de base (rem) de toute la page
-function appliquerTaille(v) { document.documentElement.style.fontSize = (Number(v) || 1) * 100 + "%"; }
+function appliquerTaille(v) {
+  const t = Number(v) || 1;
+  document.documentElement.style.fontSize = t * 100 + "%";
+  document.documentElement.style.setProperty("--taille", t); // plein écran (tailles en vmin)
+}
 $("taille").value = String(stock.lire("taille", "1"));
 if (!$("taille").value) $("taille").value = "1";
 appliquerTaille($("taille").value);

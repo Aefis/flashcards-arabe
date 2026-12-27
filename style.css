@@ -168,7 +168,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
 
 
   main { padding: 0 16px 24px; }
-  .carte { height: min(62vh, 440px); }
+  .carte { height: min(calc(62vh * var(--taille, 1)), 27.5rem); }
   .face { padding: 20px 16px; border-radius: 16px; }
   .verso { padding-top: 64px; }
   .mot { font-size: 2.7rem; }
@@ -236,16 +236,12 @@ body.plein-ecran main {
 body.plein-ecran #vue-cartes { height: 100%; display: flex; flex-direction: column; }
 body.plein-ecran .carte-zone { flex: 1; min-height: 0; width: 100%; max-width: 900px; }
 body.plein-ecran .carte { height: 100%; }
-body.plein-ecran .mot { font-size: clamp(3rem, 11vmin, 7rem); }
-body.plein-ecran .mot.fr { font-size: clamp(1.8rem, 6vmin, 3.5rem); }
-body.plein-ecran .verso .mot { font-size: clamp(2.2rem, 8vmin, 5rem); }
-body.plein-ecran .verso .mot.fr { font-size: clamp(1.6rem, 5vmin, 3rem); }
-body.plein-ecran .formes td { font-size: clamp(1.4rem, 4vmin, 2.2rem); }
-body.plein-ecran .actions { max-width: 900px; width: 100%; margin: 12px auto 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-@media (max-width: 700px) {
-  body.plein-ecran .actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  body.plein-ecran #prec, body.plein-ecran #suiv { display: none; } /* on glisse */
-}
+body.plein-ecran .mot { font-size: clamp(3rem, calc(11vmin * var(--taille, 1)), 7rem); }
+body.plein-ecran .mot.fr { font-size: clamp(1.8rem, calc(6vmin * var(--taille, 1)), 3.5rem); }
+body.plein-ecran .verso .mot { font-size: clamp(2.2rem, calc(8vmin * var(--taille, 1)), 5rem); }
+body.plein-ecran .verso .mot.fr { font-size: clamp(1.6rem, calc(5vmin * var(--taille, 1)), 3rem); }
+body.plein-ecran .formes td { font-size: clamp(1.4rem, calc(4vmin * var(--taille, 1)), 2.2rem); }
+body.plein-ecran .actions { max-width: 900px; width: 100%; margin: 12px auto 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   .face, .carte { transition: none !important; }
@@ -358,8 +354,6 @@ dialog#remarque::backdrop { background: rgba(0, 0, 0, .45); }
 /* ---------- Téléphone ---------- */
 @media (max-width: 700px) {
   .options { grid-template-columns: 1fr 1fr; padding: 0 16px 10px; }
-  /* On change de carte en glissant : seuls « À revoir » et « Je sais » restent */
-  #prec, #suiv { display: none; }
   .actions button { padding: 16px 8px; font-size: 1.05rem; }
 }
 
@@ -389,5 +383,5 @@ dialog#remarque::backdrop { background: rgba(0, 0, 0, .45); }
   .conj-pron > span { font-size: 2.6rem; }
   .conj-verbe > span { font-size: 1.7rem; }
 }
-body.plein-ecran .conj-pron > span { font-size: clamp(2.6rem, 9vmin, 6rem); }
-body.plein-ecran .conj-verbe > span { font-size: clamp(1.7rem, 5vmin, 3.2rem); }
+body.plein-ecran .conj-pron > span { font-size: clamp(2.6rem, calc(9vmin * var(--taille, 1)), 6rem); }
+body.plein-ecran .conj-verbe > span { font-size: clamp(1.7rem, calc(5vmin * var(--taille, 1)), 3.2rem); }
