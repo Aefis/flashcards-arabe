@@ -9,7 +9,7 @@ Site statique (ouvrir `index.html` dans le navigateur, aucun serveur ni compilat
 - `data/conjugaisons.js` : conjugaisons des verbes, générées par `outils/conjuguer.js` (ne pas modifier à la main).
 - `photo du cours/` : photos et documents du cours, ajoutés par l'utilisateur après chaque cours.
   **Dossier privé, exclu du dépôt Git** (`.gitignore`) : ne jamais le committer.
-- `outils/verifier.js` : contrôle de `data/mots.js`.
+- `outils/verifier.js` : contrôle de `data/mots.js`, puis met à jour les numéros de version (`?v=`) dans `index.html` via `outils/version.js`.
 
 ## Procédure « lancer l'extraction »
 
@@ -73,9 +73,12 @@ L'écriture passe par l'API GitHub avec une clé limitée à ce dépôt, install
 ## Déploiement : GitHub Pages
 
 Site public : https://aefis.github.io/flashcards-arabe/ (dépôt `Aefis/flashcards-arabe`, branche `main`).
-GitHub Pages republie automatiquement à chaque push (environ 1 minute) :
+GitHub Pages republie automatiquement à chaque push (environ 1 minute). Avant de committer, toujours lancer
+`node outils/verifier.js` (ou `node outils/version.js` si seuls `app.js`, `style.css`… ont changé) : sinon un navigateur peut
+garder l'ancien `app.js` avec le nouvel `index.html`, et le site n'affiche plus rien.
 
 ```
+node outils/verifier.js
 git add -A
 git commit -m "Extraction : <cours / résumé>"
 git push

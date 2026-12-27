@@ -45,3 +45,6 @@ if (erreurs.length) {
   process.exit(1);
 }
 console.log("OK");
+
+// Numéros de version des fichiers dans index.html (évite qu'un navigateur mélange ancien et nouveau fichier)
+require("child_process").execFileSync(process.execPath, [require("path").join(__dirname, "version.js")], { stdio: "inherit" });
